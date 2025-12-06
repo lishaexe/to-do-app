@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pastel To-Do — Clean & Pretty</title>
+<style>
+  :root{
+    --bg1: #FFF5FB; /* pastel pink */
+    --bg2: #F0FFF6; /* pastel mint */
+    --card: rgba(255,255,255,0.7);
+    --muted: #6b6f76;
+    --accent: #6C8EF5;
+    --accent-2: #7EE7C4;
+    --danger: #FF6B6B;
+    --glass: rgba(255,255,255,0.6);
+    --shadow: 0 6px 18px rgba(23,23,23,0.08);
+    --radius: 14px;
+    --text: #222;
+  }
+
+  .dark{
+    --bg1: #0f1724;
+    --bg2: #071026;
+    --card: rgba(10,12,16,0.65);
+    --muted: #aab3c0;
+    --accent: #7AA2FF;
+    --accent-2: #57E6B6;
+    --danger: #FF7B7B;
+    --glass: rgba(255,255,255,0.04);
+    --shadow: 0 8px 30px rgba(2,6,23,0.6);
+    --radius: 12px;
+    --text: #eef2f7;
+  }
+
+  *{box-sizing:border-box; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+  html,body{height:100%; margin:0; color:var(--text); background: linear-gradient(135deg,var(--bg1),var(--bg2)); transition:background .35s ease, color .25s ease;}
+  .app {
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:48px 20px;
+  }
+
+  .container{
+    width:100%;
+    max-width:980px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.42));
+    backdrop-filter: blur(8px) saturate(1.05);
+    box-shadow: var(--shadow);
+    border-radius:20px;
+    padding:28px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* pastel blobs for style */
+  .blob {
+    position:absolute;
+    width:300px;
+    height:300px;
+    border-radius:50%;
+    filter: blur(50px);
+    opacity:0.35;
+    transform: translate(-40px,-40px) rotate(0deg);
+  }
+  .blob.b1{ left:-80px; top:-120px; background:linear-gradient(120deg,#FFD6E0,#FFDAB9);}
+  .blob.b2{ right:-120px; top:-100px; width:260px; height:260px; background:linear-gradient(120deg,#D6E8FF,#C6FFE0); }
+  .blob.b3{ left: 20%; bottom:-120px; width:360px; height:360px; background:linear-gradient(120deg,#FDE6A9,#E1D4FF); opacity:0.22; }
+
+  header.app-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .title {
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .logo {
+    width:58px;height:58px;border-radius:12px;background:
+      conic-gradient(from 200deg at 50% 50%, #ffd6e0, #ffd9b6, #d6e8ff, #d6f7e6);
+    display:flex; align-items:center; justify-content:center; font-weight:700;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    color:#2b2b2b; font-size:18px;
+  }
+  h1{ margin:0; font-size:18px; letter-spacing:0.2px;}
+  p.lead{ margin:0; color:var(--muted); font-size:13px; }
+
+  /* form */
+  .task-form{
+    display:flex; gap:12px; margin-top:12px; align-items:center;
+  }
+  input.input, input[type=date], textarea {
+    border: none; outline:none; padding:12px 14px; border-radius:12px;
+    background: var(--card); box-shadow: var(--shadow); min-width:0;
+    color:var(--text);
+  }
+  input.input{ flex:1; }
+  input[type=date]{ width:170px; }
+  button.btn {
+    padding:11px 14px; border-radius:12px; border:none; cursor:pointer;
+    font-weight:600; background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:white;
+    box-shadow: 0 6px 18px rgba(100,120,255,0.15);
+  }
+  button.ghost {
+    background: transparent; border:1px solid rgba(0,0,0,0.06); color:var(--text);
+  }
+
+  /* task list */
+  .lists {
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:18px;
+    margin-top:18px;
+  }
+
+  .left {
+    background:var(--glass);
+    border-radius:14px;
+    padding:14px;
+    min-height:260px;
+  }
+
+  ul.task-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  li.task {
+    background: linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.5));
+    border-radius:12px; padding:12px; display:flex; gap:12px; align-items:center; box-shadow: 0 8px 20px rgba(15,15,15,0.04);
+  }
+  .task .leftcol{ flex:1; min-width:0; }
+  .task .title-row{ display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .task h3{ margin:0; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+  .task p{ margin:6px 0 0 0; font-size:12px; color:var(--muted); }
+
+  .meta { display:flex; gap:8px; align-items:center; font-size:12px; color:var(--muted); }
+  .chip { padding:6px 8px; border-radius:999px; background:rgba(0,0,0,0.04); font-size:12px; }
+
+  .controls { display:flex; gap:8px; align-items:center; }
+
+  .iconbtn{ border:none; background:transparent; padding:8px; border-radius:8px; cursor:pointer; }
+  .iconbtn:hover{ background:rgba(0,0,0,0.04); }
+
+  .crossed { text-decoration:line-through; opacity:0.6; color:var(--muted); }
+
+  .due-today { border-left:4px solid var(--accent); padding-left:10px; }
+
+  /* right panel (dashboard & cleared) */
+  .right {
+    background:var(--glass);
+    border-radius:14px;
+    padding:14px;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .progress {
+    background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.42));
+    padding:12px; border-radius:12px;
+  }
+  .progress .bars { display:flex; gap:10px; align-items:center; }
+  .bar {
+    height:12px; flex:1; background:rgba(0,0,0,0.06); border-radius:999px; overflow:hidden;
+  }
+  .bar > i { height:100%; display:block; border-radius:999px; width:0%; transition:width .6s ease; background: linear-gradient(90deg,var(--accent),var(--accent-2)); }
+
+  .float-dashboard {
+    position: fixed;
+    right:20px;
+    bottom:22px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.45));
+    border-radius:12px;
+    box-shadow: var(--shadow);
+    padding:10px 12px;
+    min-width:210px;
+    z-index:1200;
+    display:flex; gap:12px; align-items:center;
+    backdrop-filter: blur(6px);
+  }
+  .float-dashboard .stat { font-size:13px; color:var(--muted); }
+  .float-dashboard strong{ display:block; font-size:18px; color:var(--text); }
+
+  /* toast */
+  .toast {
+    position:fixed; left:50%; transform:translateX(-50%); bottom:90px;
+    background:rgba(20,20,20,0.85); color:white; padding:10px 14px; border-radius:10px; font-size:13px;
+    opacity:0; pointer-events:none; transition:opacity .3s ease, bottom .3s ease;
+  }
+  .toast.show { opacity:1; bottom:110px; pointer-events:auto; }
+
+  /* header controls */
+  .header-actions { display:flex; gap:8px; align-items:center; }
+  .toggle {
+    cursor:pointer; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    background:var(--card);
+  }
+
+  /* edit modal */
+  .modal {
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:1300;
+  }
+  .modal.show{ display:flex; }
+  .modal .box { background:var(--card); padding:18px; border-radius:12px; width:420px; box-shadow: var(--shadow); }
+  .row{ display:flex; gap:10px; }
+
+  /* responsive small screens */
+  @media (max-width:880px){
+    .lists{ grid-template-columns: 1fr; }
+    .right{ order:2; }
+    .float-dashboard{ right:12px; left:12px; transform:none; bottom:12px; justify-content:space-between;}
+    .container{ padding:18px; border-radius:12px; }
+  }
+
+  /* small niceties */
+  .muted { color:var(--muted); font-size:13px; }
+  .small { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="container" id="app">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+    <header class="app-header">
+      <div class="title">
+        <div class="logo">
+          <!-- Cute checklist icon (SVG) -->
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="1" y="1" width="22" height="22" rx="6" fill="white" opacity="0.9"/>
+            <path d="M7.5 12.5L10 15L16.5 8.5" stroke="#6C8EF5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6.2" cy="8.2" r="1.4" fill="#FFD6E0"/>
+            <circle cx="6.2" cy="15.8" r="1.4" fill="#C6FFE0"/>
+          </svg>
+        </div>
+        <div>
+          <h1>To-Do List</h1>
+          <!-- subtitle removed as requested -->
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div title="Night / Day" class="toggle" id="themeToggle" aria-label="toggle theme">
+          <!-- moon icon -->
+          <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="currentColor"></path>
+          </svg>
+        </div>
+        <button class="btn" id="clearAllBtn" title="Clear all completed">Clear Completed</button>
+      </div>
+    </header>
+
+    <section>
+      <form id="taskForm" class="task-form" onsubmit="return false;">
+        <input id="taskInput" class="input" placeholder="Add a task — e.g. Finish assignment" required />
+        <input id="dateInput" type="date" />
+        <button id="addBtn" class="btn" type="submit">Add</button>
+        <button id="importDemo" class="iconbtn" title="Add sample tasks">✨</button>
+      </form>
+
+      <div class="lists">
+        <div class="left">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+            <div class="muted">Tasks</div>
+            <div class="small" id="clock"></div>
+          </div>
+
+          <ul class="task-list" id="taskList"></ul>
+          <p class="small muted" id="emptyHint" style="display:none; text-align:center; margin-top:14px;">No tasks yet — add a task to get started.</p>
+        </div>
+
+        <aside class="right">
+          <div class="progress">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div><strong id="totalCount">0</strong><div class="small muted">Total tasks</div></div>
+              <div><strong id="dueCount">0</strong><div class="small muted">Due/Overdue</div></div>
+              <div><strong id="clearedCount">0</strong><div class="small muted">Cleared</div></div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <div class="bars">
+                <div class="bar"><i id="progressInner"></i></div>
+              </div>
+              <div class="small muted" id="progressText" style="margin-top:8px;">0% completed</div>
+            </div>
+          </div>
+
+          <div style="flex:1; overflow:auto;">
+            <h4 style="margin:0 0 8px 0;">Cleared Tasks</h4>
+            <ul id="clearedList" style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;"></ul>
+          </div>
+
+          <div style="display:flex; gap:8px; justify-content:space-between; margin-top:8px;">
+            <button id="showAll" class="ghost iconbtn">All</button>
+            <button id="showActive" class="ghost iconbtn">Active</button>
+            <button id="showDue" class="ghost iconbtn">Due</button>
+            <button id="showCleared" class="ghost iconbtn">Cleared</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- floating progress -->
+<div class="float-dashboard" id="floatDash" title="Progress — click to toggle">
+  <div>
+    <div class="stat">All</div>
+    <strong id="fdAll">0</strong>
+  </div>
+  <div>
+    <div class="stat">Due</div>
+    <strong id="fdDue">0</strong>
+  </div>
+  <div>
+    <div class="stat">Cleared</div>
+    <strong id="fdCleared">0</strong>
+  </div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast"></div>
+
+<!-- edit modal -->
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>Edit Task</h3>
+    <div style="margin-top:10px;">
+      <input id="editTitle" class="input" />
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input id="editDate" type="date" />
+        <button class="btn" id="saveEdit">Save</button>
+        <button class="ghost iconbtn" id="cancelEdit">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- confetti canvas -->
+<canvas id="confettiCanvas" style="position:fixed; inset:0; pointer-events:none; z-index:1400;"></canvas>
+
+<script>
+/* -------------------------
+   Application State & Utils
+   ------------------------- */
+const STORAGE_KEY = 'pastel_todo_v1';
+let state = {
+  tasks: [], // {id, title, date (YYYY-MM-DD or ''), done:bool, cleared:bool, createdAt}
+  filter: 'all' // 'all' | 'active' | 'due' | 'cleared'
+};
+
+const byId = id => document.getElementById(id);
+const toastEl = byId('toast');
+
+function nowISODate() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function daysDiff(dateStr) {
+  if(!dateStr) return null;
+  const d = new Date(dateStr + 'T00:00:00');
+  const today = new Date();
+  // clear time
+  today.setHours(0,0,0,0);
+  const diff = Math.floor((d - today)/86400000); // days
+  return diff;
+}
+
+function uid(prefix='t') {
+  return prefix + '_' + Math.random().toString(36).slice(2,10);
+}
+
+/* -------------------------
+   Persistence
+   ------------------------- */
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try{
+      state = JSON.parse(raw);
+      // support old shape
+      if(!Array.isArray(state.tasks)) state.tasks = [];
+    }catch(e){ state = {tasks:[], filter:'all'}; }
+  }
+}
+loadState();
+
+/* -------------------------
+   DOM References
+   ------------------------- */
+const taskList = byId('taskList');
+const clearedList = byId('clearedList');
+const addBtn = byId('addBtn');
+const taskInput = byId('taskInput');
+const dateInput = byId('dateInput');
+const totalCount = byId('totalCount');
+const dueCount = byId('dueCount');
+const clearedCount = byId('clearedCount');
+const progressInner = byId('progressInner');
+const progressText = byId('progressText');
+const floatAll = byId('fdAll');
+const floatDue = byId('fdDue');
+const floatCleared = byId('fdCleared');
+const emptyHint = byId('emptyHint');
+const clockEl = byId('clock');
+
+const modal = byId('modal');
+const editTitle = byId('editTitle');
+const editDate = byId('editDate');
+const saveEdit = byId('saveEdit');
+const cancelEdit = byId('cancelEdit');
+
+const themeToggle = byId('themeToggle');
+const themeIcon = byId('themeIcon');
+const clearAllBtn = byId('clearAllBtn');
+
+let editingId = null;
+
+/* -------------------------
+   Rendering
+   ------------------------- */
+function render(){
+  // filter
+  const tasks = state.tasks.slice().sort((a,b)=> new Date(b.createdAt) - new Date(a.createdAt));
+  const visible = tasks.filter(t=>{
+    if(state.filter === 'all') return !t.cleared;
+    if(state.filter === 'active') return !t.cleared && !t.done;
+    if(state.filter === 'due') return !t.cleared && (t.date && daysDiff(t.date) <= 0);
+    if(state.filter === 'cleared') return t.cleared;
+    return true;
+  });
+
+  // tasks list
+  taskList.innerHTML = '';
+  const activeTasks = tasks.filter(t => !t.cleared);
+  if(activeTasks.length === 0) emptyHint.style.display = 'block'; else emptyHint.style.display = 'none';
+
+  visible.forEach(t => {
+    if(t.cleared){
+      // show in clearedList
+      // handled below
+      return;
+    }
+    const li = document.createElement('li');
+    li.className = 'task';
+    li.dataset.id = t.id;
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = !!t.done;
+    checkbox.title = 'Mark done';
+    checkbox.style.width='18px'; checkbox.style.height='18px';
+
+    checkbox.addEventListener('change', ()=> toggleDone(t.id, checkbox.checked));
+
+    const leftcol = document.createElement('div'); leftcol.className='leftcol';
+    const titleRow = document.createElement('div'); titleRow.className='title-row';
+    const h3 = document.createElement('h3'); h3.textContent = t.title;
+    if(t.done) h3.classList.add('crossed');
+
+    const controls = document.createElement('div'); controls.className='controls';
+    // date chip
+    const meta = document.createElement('div'); meta.className='meta';
+    if(t.date){
+      const diff = daysDiff(t.date);
+      const dt = document.createElement('span');
+      dt.className='chip';
+      if(diff < 0) { dt.textContent = `${t.date} • overdue`; dt.style.background='linear-gradient(90deg,#ffd6d6,#ffd6e0)'; }
+      else if(diff === 0) { dt.textContent = `${t.date} • due today`; dt.style.background='linear-gradient(90deg,#fff4b6,#ffd9b6)'; }
+      else dt.textContent = `${t.date}`;
+      meta.appendChild(dt);
+    } else {
+      const dt = document.createElement('span'); dt.className='chip'; dt.textContent='No date';
+      meta.appendChild(dt);
+    }
+
+    // note small created at
+    const created = document.createElement('span'); created.className='small muted';
+    created.style.marginLeft='8px';
+    created.textContent = new Date(t.createdAt).toLocaleString();
+    meta.appendChild(created);
+
+    // edit button
+    const editBtn = document.createElement('button'); editBtn.className='iconbtn'; editBtn.title='Edit';
+    editBtn.innerHTML = '✏️';
+    editBtn.addEventListener('click', ()=> openEdit(t.id));
+
+    const clearBtn = document.createElement('button'); clearBtn.className='iconbtn'; clearBtn.title='Clear (archive)';
+    clearBtn.innerHTML = '🧹';
+    clearBtn.addEventListener('click', ()=> clearTask(t.id));
+
+    const delBtn = document.createElement('button'); delBtn.className='iconbtn'; delBtn.title='Delete';
+    delBtn.innerHTML = '🗑️';
+    delBtn.addEventListener('click', ()=> deleteTask(t.id));
+
+    controls.appendChild(editBtn);
+    controls.appendChild(clearBtn);
+    controls.appendChild(delBtn);
+
+    titleRow.appendChild(h3);
+    titleRow.appendChild(controls);
+
+    leftcol.appendChild(titleRow);
+
+    const desc = document.createElement('p');
+    desc.appendChild(meta);
+    leftcol.appendChild(desc);
+
+    li.appendChild(checkbox);
+    li.appendChild(leftcol);
+
+    // highlight if due or overdue
+    if(t.date && daysDiff(t.date) <= 0 && !t.cleared && !t.done){
+      li.classList.add('due-today');
+      // quick in-app alert for due dates (only once per render)
+    }
+
+    taskList.appendChild(li);
+  });
+
+  // cleared list
+  clearedList.innerHTML = '';
+  const cleared = tasks.filter(t => t.cleared);
+  cleared.forEach(t=>{
+    const li = document.createElement('li');
+    li.style.display='flex';
+    li.style.justifyContent='space-between';
+    li.style.alignItems='center';
+    li.style.padding='8px';
+    li.style.borderRadius='10px';
+    li.style.background='rgba(0,0,0,0.03)';
+    li.innerHTML = `<div style="min-width:0;"><strong style="display:block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.title}</strong>
+                    <div class="small muted">${t.date||'No date'} • ${new Date(t.createdAt).toLocaleDateString()}</div></div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <button class="iconbtn" title="Restore" data-id="${t.id}">↩️</button>
+                      <button class="iconbtn" title="Delete forever" data-id="${t.id}">🗑️</button>
+                    </div>`;
+    const restoreBtn = li.querySelector('[title="Restore"]');
+    const delForeverBtn = li.querySelector('[title="Delete forever"]');
+    restoreBtn.addEventListener('click', ()=> restoreTask(t.id));
+    delForeverBtn.addEventListener('click', ()=> deleteTask(t.id));
+    clearedList.appendChild(li);
+  });
+
+  // dashboard counts
+  totalCount.textContent = state.tasks.filter(t=>!t.cleared).length;
+  dueCount.textContent = state.tasks.filter(t=>!t.cleared && t.date && daysDiff(t.date) <= 0 && !t.done).length;
+  clearedCount.textContent = state.tasks.filter(t=>t.cleared).length;
+
+  // progress bar
+  const total = state.tasks.filter(t=>!t.cleared).length || 1;
+  const completed = state.tasks.filter(t=>!t.cleared && t.done).length;
+  const pct = Math.round((completed / total) * 100);
+  progressInner.style.width = pct + '%';
+  progressText.textContent = `${pct}% completed`;
+
+  // float dash
+  floatAll.textContent = state.tasks.length;
+  floatDue.textContent = state.tasks.filter(t=>!t.cleared && t.date && daysDiff(t.date) <= 0 && !t.done).length;
+  floatCleared.textContent = state.tasks.filter(t=>t.cleared).length;
+
+  // show small due notifications for active items due today or overdue
+  const dueItems = state.tasks.filter(t=>!t.cleared && t.date && daysDiff(t.date) <= 0 && !t.notified);
+  if(dueItems.length>0){
+    // mark them notified so we don't spam
+    dueItems.forEach(t=> t.notified = true);
+    saveState();
+    showToast(`${dueItems.length} task(s) are due or overdue — check the list.`);
+  }
+
+  saveState();
+}
+
+/* -------------------------
+   Task Operations
+   ------------------------- */
+function addTask(title, date=''){
+  const t = {
+    id: uid(),
+    title: title.trim(),
+    date: date || '',
+    done: false,
+    cleared: false,
+    createdAt: new Date().toISOString(),
+  };
+  state.tasks.push(t);
+  saveState();
+  render();
+  // if due soon or overdue show alert
+  if(t.date){
+    const d = daysDiff(t.date);
+    if(d <= 0) showToast(`"${t.title}" is due ${d===0 ? 'today' : 'overdue'}.`);
+    else if(d <= 2) showToast(`"${t.title}" is due in ${d} day(s).`);
+  }
+}
+
+function toggleDone(id, isDone){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.done = !!isDone;
+  saveState();
+  render();
+  if(t.done){
+    runConfetti();
+    showToast(`Nice — "${t.title}" finished!`);
+  }
+}
+
+function openEdit(id){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t) return;
+  editingId = id;
+  editTitle.value = t.title;
+  editDate.value = t.date || '';
+  modal.classList.add('show');
+}
+
+function saveEditHandler(){
+  if(!editingId) return;
+  const t = state.tasks.find(x=>x.id===editingId);
+  if(!t) return;
+  t.title = editTitle.value.trim() || t.title;
+  t.date = editDate.value || '';
+  editingId = null;
+  modal.classList.remove('show');
+  saveState();
+  render();
+}
+
+function cancelEditHandler(){ editingId = null; modal.classList.remove('show'); }
+
+function clearTask(id){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.cleared = true;
+  t.done = true;
+  saveState();
+  render();
+  showToast(`Task cleared: "${t.title}"`);
+}
+
+function restoreTask(id){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.cleared = false;
+  saveState();
+  render();
+}
+
+function deleteTask(id){
+  state.tasks = state.tasks.filter(x=>x.id !== id);
+  saveState();
+  render();
+}
+
+/* -------------------------
+   UI Helpers & Events
+   ------------------------- */
+byId('taskForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const title = taskInput.value.trim();
+  const date = dateInput.value;
+  if(!title) { showToast('Please type a task.'); return; }
+  addTask(title, date);
+  taskInput.value = '';
+  dateInput.value = '';
+});
+
+byId('importDemo').addEventListener('click', (e)=>{
+  e.preventDefault();
+  // sample tasks
+  const samples = [
+    {title:'Finish Business Leadership notes', date: nowISODate()},
+    {title:'Buy groceries', date: ''},
+    {title:'Call mom', date: tomorrowDateString()},
+    {title:'Submit lab practical', date: nowISODate()},
+  ];
+  samples.forEach(s => addTask(s.title, s.date));
+});
+
+function tomorrowDateString(){
+  const d = new Date(); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10);
+}
+
+/* filter buttons */
+byId('showAll').addEventListener('click', ()=> { state.filter='all'; render(); });
+byId('showActive').addEventListener('click', ()=> { state.filter='active'; render(); });
+byId('showDue').addEventListener('click', ()=> { state.filter='due'; render(); });
+byId('showCleared').addEventListener('click', ()=> { state.filter='cleared'; render(); });
+
+clearAllBtn.addEventListener('click', ()=>{
+  // clear completed (mark cleared)
+  const done = state.tasks.filter(t=>t.done && !t.cleared);
+  if(done.length === 0){ showToast('No completed tasks to clear.'); return; }
+  done.forEach(t=>{ t.cleared = true; });
+  saveState();
+  render();
+  showToast('Cleared completed tasks.');
+});
+
+/* modal buttons */
+saveEdit.addEventListener('click', saveEditHandler);
+cancelEdit.addEventListener('click', cancelEditHandler);
+
+/* click outside modal to close */
+modal.addEventListener('click', (ev)=>{
+  if(ev.target === modal) cancelEditHandler();
+});
+
+/* keyboard escape to close modal */
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') cancelEditHandler(); });
+
+/* clock */
+function updateClock(){
+  const d = new Date();
+  clockEl.textContent = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* toast */
+let toastTimer = null;
+function showToast(msg, ms=2500){
+  clearTimeout(toastTimer);
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  toastTimer = setTimeout(()=> toastEl.classList.remove('show'), ms);
+}
+
+/* theme */
+const body = document.body;
+function initializeTheme(){
+  const saved = localStorage.getItem('pastel_theme');
+  if(saved === 'dark') body.classList.add('dark');
+  else body.classList.remove('dark');
+}
+initializeTheme();
+themeToggle.addEventListener('click', ()=>{
+  body.classList.toggle('dark');
+  const isDark = body.classList.contains('dark');
+  localStorage.setItem('pastel_theme', isDark ? 'dark' : 'light');
+});
+
+/* floating dashboard click toggles filters */
+byId('floatDash').addEventListener('click', ()=>{
+  // cycle filter
+  const order = ['all','active','due','cleared'];
+  const idx = order.indexOf(state.filter);
+  state.filter = order[(idx+1) % order.length];
+  render();
+  showToast('Filter: ' + state.filter);
+});
+
+/* initialize rendering */
+render();
+
+/* -------------------------
+   Confetti Implementation
+   ------------------------- */
+const confettiCanvas = byId('confettiCanvas');
+const ctx = confettiCanvas.getContext('2d');
+let confettiParticles = [];
+let confettiAnimating = false;
+
+function resizeCanvas(){
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function spawnConfetti(count=80){
+  const w = confettiCanvas.width;
+  const h = confettiCanvas.height;
+  const colors = ['#FFD6E0','#FFD9B6','#D6E8FF','#D6F7E6','#FDE6A9','#E1D4FF','#BDE7FF'];
+  for(let i=0;i<count;i++){
+    confettiParticles.push({
+      x: Math.random()*w,
+      y: -10 - Math.random()*200,
+      vx: (Math.random()-0.5) * 2.6,
+      vy: 2 + Math.random()*3.2,
+      size: 6 + Math.random()*8,
+      rot: Math.random()*360,
+      vr: (Math.random()-0.5)*8,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life: 0,
+      ttl: 140 + Math.random()*60
+    });
+  }
+  if(!confettiAnimating) animateConfetti();
+}
+
+function animateConfetti(){
+  confettiAnimating = true;
+  const step = ()=>{
+    ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+    for(let i=confettiParticles.length-1;i>=0;i--){
+      const p = confettiParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.04; // gravity
+      p.rot += p.vr;
+      p.life++;
+      // draw as rotated rectangle
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+      ctx.restore();
+      if(p.y > confettiCanvas.height + 50 || p.life > p.ttl){
+        confettiParticles.splice(i,1);
+      }
+    }
+    if(confettiParticles.length>0) requestAnimationFrame(step);
+    else confettiAnimating = false;
+  };
+  requestAnimationFrame(step);
+}
+
+function runConfetti(){
+  spawnConfetti(90);
+}
+
+/* -------------------------
+   Initial sample: if empty, add few placeholders (optional)
+   ------------------------- */
+if(state.tasks.length === 0){
+  // keep empty for user — don't auto-insert. (but you can uncomment to add starters)
+  // addTask('Welcome! Add your first task', '');
+}
+
+/* -------------------------
+   Accessibility: focus on input
+   ------------------------- */
+taskInput.focus();
+
+/* -------------------------
+   Extra: allow double-click on title to edit quickly
+   ------------------------- */
+taskList.addEventListener('dblclick', (e)=>{
+  const li = e.target.closest('li.task');
+  if(!li) return;
+  const id = li.dataset.id;
+  openEdit(id);
+});
+</script>
+</body>
+</html>
